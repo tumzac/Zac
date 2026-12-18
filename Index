@@ -1,0 +1,1479 @@
+```html
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TT4U — ระบบจัดทำใบงานรถ</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --line-green: #06C755;
+      --line-green-hover: #05B34C;
+    }
+    body {
+      font-family: 'Noto Sans Thai', 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F1F5F9;
+      color: #0F172A;
+    }
+    .font-mono-job {
+      font-family: 'JetBrains Mono', 'Noto Sans Thai', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .btn-line {
+      background-color: var(--line-green);
+      color: #FFFFFF;
+    }
+    .btn-line:hover {
+      background-color: var(--line-green-hover);
+    }
+    .drop-active {
+      border-color: #2563EB !important;
+      background-color: #EFF6FF !important;
+    }
+    /* Smooth custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 border-b border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shrink-0 shadow-inner">
+          <i data-lucide="car-front" class="w-5 h-5 text-white"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-bold tracking-tight leading-none">TT4U</h1>
+            <span id="headerNextBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-500/20 text-blue-200 border border-blue-400/30">
+              ถัดไป: F1
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 truncate mt-0.5">ผู้ช่วยแอดมินฝ่ายจัดรถ • แยกใบงาน & ส่ง LINE ทันที</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnSample" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span class="hidden sm:inline">ตัวอย่าง</span>
+        </button>
+        <button id="btnAddManual" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white transition">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">เพิ่มใบงาน</span>
+        </button>
+        <button id="btnOpenSettings" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="ตั้งค่า Gemini API">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+          <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span class="hidden md:inline">ตั้งค่า AI</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- Left Sidebar: Controls & Upload -->
+    <section class="lg:col-span-4 space-y-4 lg:sticky lg:top-20">
+
+      <!-- Category & Numbering Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-800 flex items-center gap-2">
+            <i data-lucide="hash" class="w-4 h-4 text-blue-600"></i>
+            หมวดหมู่ & ลำดับใบงาน
+          </h2>
+          <button id="btnRenumberAll" type="button" class="text-[11px] font-medium text-blue-600 hover:text-blue-700 hover:underline transition">
+            เรียงเลขใหม่
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputCategory" class="block text-xs font-medium text-slate-600 mb-1">หมวดใบงาน (Prefix)</label>
+            <input id="inputCategory" type="text" maxlength="10" value="F" placeholder="เช่น F, T, VIP"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+          </div>
+          <div>
+            <label for="inputStartNum" class="block text-xs font-medium text-slate-600 mb-1">เริ่มนับที่เลข</label>
+            <input id="inputStartNum" type="number" min="1" max="99999" value="1"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+          </div>
+        </div>
+
+        <!-- Quick Category Presets -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-slate-500 mr-1">หมวดด่วน:</span>
+          <button type="button" data-cat-preset="F" class="cat-preset px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 transition">F</button>
+          <button type="button" data-cat-preset="T" class="cat-preset px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 transition">T</button>
+          <button type="button" data-cat-preset="B" class="cat-preset px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 transition">B</button>
+          <button type="button" data-cat-preset="VIP" class="cat-preset px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 transition">VIP</button>
+          <button type="button" data-cat-preset="A" class="cat-preset px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 transition">A</button>
+        </div>
+
+        <div>
+          <label for="selectJobIdMode" class="block text-xs font-medium text-slate-600 mb-1">รูปแบบบรรทัด "เลขที่ใบงาน"</label>
+          <select id="selectJobIdMode" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="code_and_booking">หมวด + เลข Booking (เช่น F1 - BK88219)</option>
+            <option value="code_only">เฉพาะรหัสหมวด (เช่น F1)</option>
+            <option value="booking_only">เฉพาะเลข Booking จากภาพ (เช่น BK88219)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Multi-Image & Video Upload Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-800 flex items-center gap-2">
+            <i data-lucide="upload-cloud" class="w-4 h-4 text-blue-600"></i>
+            อัปโหลดรูปภาพ / วิดีโอ
+          </h2>
+          <span id="mediaCountBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0 ไฟล์</span>
+        </div>
+
+        <!-- Drop Zone -->
+        <div id="dropZone" class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center bg-slate-50/70 hover:border-blue-400 hover:bg-blue-50/40 transition cursor-pointer">
+          <input id="fileInputImages" type="file" accept="image/*" multiple class="hidden" />
+          <input id="fileInputVideo" type="file" accept="video/*" class="hidden" />
+          <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 mx-auto flex items-center justify-center mb-2">
+            <i data-lucide="image-plus" class="w-5 h-5"></i>
+          </div>
+          <p class="text-sm font-medium text-slate-700">ลากรูปหรือวิดีโอมาวางที่นี่</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">รองรับหลายภาพพร้อมกัน หรือกด Ctrl+V เพื่อวางภาพ</p>
+          <div class="mt-3 flex flex-wrap justify-center gap-2">
+            <button id="btnPickImages" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+              <i data-lucide="images" class="w-3.5 h-3.5 text-blue-600"></i>
+              เลือกรูป (หลายรูป)
+            </button>
+            <button id="btnPickVideo" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+              <i data-lucide="video" class="w-3.5 h-3.5 text-indigo-600"></i>
+              เลือกวิดีโอ
+            </button>
+          </div>
+        </div>
+
+        <!-- Video Preview & Frame Extractor -->
+        <div id="videoPanel" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-indigo-900 flex items-center gap-1.5">
+              <i data-lucide="film" class="w-3.5 h-3.5"></i>
+              <span id="videoFileName" class="truncate max-w-[180px]">video.mp4</span>
+            </span>
+            <button id="btnCloseVideo" type="button" class="text-xs text-slate-500 hover:text-red-600 transition">ปิดวิดีโอ</button>
+          </div>
+          <video id="videoPlayer" controls playsinline class="w-full rounded-lg bg-black max-h-48"></video>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <label for="videoInterval" class="text-[11px] text-indigo-900">ดึงทุก</label>
+              <select id="videoInterval" class="px-2 py-1 rounded-md border border-indigo-200 bg-white text-[11px]">
+                <option value="1">1 วินาที</option>
+                <option value="2" selected>2 วินาที</option>
+                <option value="3">3 วินาที</option>
+                <option value="5">5 วินาที</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btnCaptureCurrentFrame" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-white border border-indigo-300 text-indigo-700 hover:bg-indigo-100 transition">
+                <i data-lucide="camera" class="w-3 h-3"></i>
+                จับเฟรมนี้
+              </button>
+              <button id="btnAutoExtractFrames" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-indigo-600 text-white hover:bg-indigo-500 transition">
+                <i data-lucide="layers" class="w-3 h-3"></i>
+                ดึงเฟรมอัตโนมัติ
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Thumbnail Strip -->
+        <div id="mediaQueueContainer" class="hidden space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-600">คิวภาพพร้อมประมวลผล</span>
+            <button id="btnClearMedia" type="button" class="text-[11px] text-red-600 hover:underline">ล้างคิว</button>
+          </div>
+          <div id="mediaQueueGrid" class="grid grid-cols-4 gap-2 max-h-44 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Extract Button -->
+        <button id="btnExtractAI" type="button" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-sm font-semibold flex items-center justify-center gap-2 transition shadow-sm">
+          <i data-lucide="wand-2" class="w-4 h-4"></i>
+          <span>แปลงภาพเป็นใบงาน (แยก 100%)</span>
+        </button>
+
+        <div id="extractProgress" class="hidden rounded-xl bg-blue-50 border border-blue-200 px-3 py-2 text-xs text-blue-800 flex items-center gap-2">
+          <svg class="animate-spin h-4 w-4 text-blue-600 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+          </svg>
+          <span id="extractProgressText">กำลังอ่านข้อมูลจากภาพ...</span>
+        </div>
+
+        <p id="aiHintBanner" class="text-[11px] text-slate-500 leading-relaxed">
+          * ใส่ Gemini API Key ในเมนู <button id="btnOpenSettingsInline" type="button" class="text-blue-600 font-medium hover:underline">ตั้งค่า AI</button> เพื่อให้ระบบอ่านภาพแคปหน้าจอ/อีเมล/แชทอัตโนมัติ (คีย์เก็บไว้ในเบราว์เซอร์ของคุณเท่านั้น)
+        </p>
+      </div>
+    </section>
+
+    <!-- Right Main Panel: Generated Job Sheets -->
+    <section class="lg:col-span-8 space-y-4">
+
+      <!-- Toolbar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="inputSearch" type="text" placeholder="ค้นหาใบงาน (รหัส, ลูกค้า, สถานที่, เที่ยวบิน)..."
+              class="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <span id="jobCountBadge" class="shrink-0 px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">0 ใบงาน</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="btnCopyAll" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            คัดลอกทั้งหมด
+          </button>
+          <button id="btnExportTxt" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            ส่งออก TXT
+          </button>
+          <button id="btnClearAllJobs" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-red-50 hover:bg-red-100 text-red-600 transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            ล้างทั้งหมด
+          </button>
+        </div>
+      </div>
+
+      <!-- Job Cards List -->
+      <div id="jobsList" class="space-y-4"></div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+        <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-3">
+          <i data-lucide="clipboard-list" class="w-7 h-7"></i>
+        </div>
+        <h3 class="text-base font-semibold text-slate-800">ยังไม่มีใบงาน</h3>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1 max-w-md mx-auto">
+          อัปโหลดรูปภาพหรือวิดีโอการจองทางด้านซ้าย แล้วกดแปลงเป็นใบงาน หรือกดปุ่มด้านล่างเพื่อทดลองดูตัวอย่าง
+        </p>
+        <div class="mt-4 flex flex-wrap justify-center gap-2">
+          <button id="btnEmptySample" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            โหลดตัวอย่างใบงาน
+          </button>
+          <button id="btnEmptyAdd" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            สร้างใบงานเปล่า
+          </button>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Settings Modal (Gemini API Key) -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="key-round" class="w-4 h-4 text-blue-600"></i>
+          ตั้งค่า AI สำหรับอ่านภาพอัตโนมัติ
+        </h3>
+        <button id="btnCloseSettings" type="button" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="rounded-xl bg-blue-50 border border-blue-100 p-3 text-xs text-blue-900 leading-relaxed">
+          เมื่ออัปโหลดขึ้น GitHub Pages เว็บนี้จะทำงานฝั่งเบราว์เซอร์ 100% คีย์ที่คุณกรอกจะถูกบันทึกใน <strong>localStorage</strong> ของเครื่องนี้เท่านั้น ไม่ส่งไปเก็บที่เซิร์ฟเวอร์อื่น
+        </div>
+        <div>
+          <label for="inputApiKey" class="block text-xs font-semibold text-slate-700 mb-1">Google Gemini API Key</label>
+          <input id="inputApiKey" type="password" placeholder="AIzaSy..."
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <p class="text-[11px] text-slate-500 mt-1">
+            สร้างคีย์ฟรีได้ที่ <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-blue-600 hover:underline">Google AI Studio</a>
+          </p>
+        </div>
+        <div>
+          <label for="selectModel" class="block text-xs font-semibold text-slate-700 mb-1">โมเดล Gemini</label>
+          <select id="selectModel" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (แนะนำ — เร็วและแม่นยำ)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (ละเอียดสูงสำหรับภาพซับซ้อน)</option>
+          </select>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+        <button id="btnClearApiKey" type="button" class="text-xs font-medium text-red-600 hover:underline">ลบคีย์</button>
+        <div class="flex items-center gap-2">
+          <button id="btnCancelSettings" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200 transition">ยกเลิก</button>
+          <button id="btnSaveSettings" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition">บันทึก</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal (No native confirm()) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-xl border border-slate-200 p-5 space-y-4">
+      <h3 id="confirmTitle" class="text-base font-bold text-slate-900">ยืนยันการดำเนินการ</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600">คุณต้องการล้างรายการใบงานทั้งหมดใช่หรือไม่?</p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="btnConfirmCancel" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">ยกเลิก</button>
+        <button id="btnConfirmOk" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-500 text-white transition">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg flex items-center gap-2 transition-opacity duration-200">
+    <i id="toastIcon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastText">คัดลอกแล้ว</span>
+  </div>
+
+  <!-- Offscreen Canvas for Video Frame Capture -->
+  <canvas id="frameCanvas" class="hidden"></canvas>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // -------------------- Storage Helpers (sandbox-safe) --------------------
+      const STORAGE_KEYS = {
+        API_KEY: 'tt4u_gemini_api_key',
+        MODEL: 'tt4u_gemini_model',
+        JOBS: 'tt4u_jobs_v1',
+        COUNTERS: 'tt4u_cat_counters_v1',
+        CATEGORY: 'tt4u_active_category_v1',
+        JOB_ID_MODE: 'tt4u_job_id_mode_v1'
+      };
+
+      function safeGet(key, fallback = null) {
+        try {
+          const val = localStorage.getItem(key);
+          return val !== null ? val : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function safeSet(key, value) {
+        try {
+          localStorage.setItem(key, value);
+        } catch {
+          // Ignore storage errors in restricted contexts
+        }
+      }
+
+      function safeRemove(key) {
+        try {
+          localStorage.removeItem(key);
+        } catch {}
+      }
+
+      // -------------------- App State --------------------
+      const state = {
+        apiKey: safeGet(STORAGE_KEYS.API_KEY, ''),
+        model: safeGet(STORAGE_KEYS.MODEL, 'gemini-2.5-flash'),
+        category: (safeGet(STORAGE_KEYS.CATEGORY, 'F') || 'F').toUpperCase(),
+        counters: JSON.parse(safeGet(STORAGE_KEYS.COUNTERS, '{}') || '{}'),
+        jobIdMode: safeGet(STORAGE_KEYS.JOB_ID_MODE, 'code_and_booking'),
+        jobs: [],
+        mediaQueue: [], // { id, name, dataUrl, mimeType, source: 'image'|'video' }
+        searchQuery: '',
+        editingIds: new Set(),
+        confirmCallback: null,
+        videoObjectUrl: null
+      };
+
+      try {
+        const savedJobs = safeGet(STORAGE_KEYS.JOBS, '');
+        if (savedJobs) {
+          state.jobs = JSON.parse(savedJobs);
+        }
+      } catch {
+        state.jobs = [];
+      }
+
+      // Preload sample data only on first-ever visit so Canvas opens rich & ready to test
+      if (state.jobs.length === 0 && !safeGet(STORAGE_KEYS.JOBS)) {
+        state.jobs = getSampleJobs();
+        state.counters['F'] = 3;
+      }
+
+      function getSampleJobs() {
+        return [
+          {
+            id: uid(),
+            code: 'F1',
+            category: 'F',
+            number: 1,
+            bookingId: 'TT-20261218-01',
+            date: '18 Dec 2026',
+            time: '09:30 น.',
+            flight: 'TG203',
+            vehicleType: 'Toyota Alphard VIP (สีดำ)',
+            pickup: 'สนามบินภูเก็ต (HKT)',
+            pickupMapUrl: '',
+            pickupIsAirport: true,
+            dropoff: 'The Slate Phuket Hotel',
+            dropoffMapUrl: 'https://maps.google.com/?q=The+Slate+Phuket+Hotel',
+            dropoffIsAirport: false,
+            customerName: 'Mr. Daniel Carter',
+            customerCount: '2 ผู้ใหญ่ / 1 เด็ก',
+            luggage: '3 ใบใหญ่, 2 ใบเล็ก'
+          },
+          {
+            id: uid(),
+            code: 'F2',
+            category: 'F',
+            number: 2,
+            bookingId: 'TT-20261218-02',
+            date: '18 Dec 2026',
+            time: '14:00 น.',
+            flight: '-',
+            vehicleType: 'Hyundai H-1 / Staria (11 ที่นั่ง)',
+            pickup: 'Mandarin Oriental Bangkok',
+            pickupMapUrl: 'https://maps.google.com/?q=Mandarin+Oriental+Bangkok',
+            pickupIsAirport: false,
+            dropoff: 'สนามบินสุวรรณภูมิ (BKK)',
+            dropoffMapUrl: '',
+            dropoffIsAirport: true,
+            customerName: 'คุณสมชาย ใจดี',
+            customerCount: '4 ผู้ใหญ่ / 0 เด็ก',
+            luggage: '4 ใบใหญ่'
+          }
+        ];
+      }
+
+      function uid() {
+        return 'job_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+      }
+
+      // -------------------- Formatting & Airport Rules --------------------
+      const AIRPORT_KEYWORDS = [
+        'สนามบิน', 'ท่าอากาศยาน', 'สุวรรณภูมิ', 'ดอนเมือง', 'ภูเก็ต', 'เชียงใหม่',
+        'เชียงราย', 'หาดใหญ่', 'กระบี่', 'สมุย', 'ตรัง', 'อู่ตะเภา', 'ขอนแก่น',
+        'อุดรธานี', 'สุราษฎร์ธานี', 'airport', 'suvarnabhumi', 'don mueang', 'donmuang',
+        'phuket international', 'chiang mai international', 'hat yai international',
+        'bkk', 'dmk', 'hkt', 'cnx', 'cei', 'hdy', 'kbv', 'usm', 'tst', 'utp'
+      ];
+
+      function isAirportLocation(text) {
+        if (!text || text.trim() === '-') return false;
+        const lower = text.toLowerCase();
+        return AIRPORT_KEYWORDS.some(kw => {
+          // For 3-letter IATA codes, require word boundary so ordinary words don't trigger
+          if (/^[a-z]{3}$/.test(kw)) {
+            return new RegExp(`\\b${kw}\\b`, 'i').test(lower);
+          }
+          // Skip bare Thai province names unless preceded by airport indicator
+          if (['ภูเก็ต', 'เชียงใหม่', 'เชียงราย', 'หาดใหญ่', 'กระบี่', 'สมุย', 'ตรัง', 'ขอนแก่น', 'อุดรธานี', 'สุราษฎร์ธานี'].includes(kw)) {
+            return false;
+          }
+          return lower.includes(kw);
+        });
+      }
+
+      function buildGoogleMapsUrl(placeName) {
+        const clean = (placeName || '').trim();
+        if (!clean || clean === '-' || isAirportLocation(clean)) return '';
+        return `https://maps.google.com/?q=${encodeURIComponent(clean)}`;
+      }
+
+      const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      function normalizeDate(raw) {
+        const s = (raw || '').trim();
+        if (!s || s === '-') return '-';
+        // YYYY-MM-DD
+        let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+        if (m) {
+          const d = parseInt(m[3], 10);
+          const mo = parseInt(m[2], 10) - 1;
+          if (mo >= 0 && mo < 12) return `${String(d).padStart(2, '0')} ${MONTH_NAMES[mo]} ${m[1]}`;
+        }
+        // DD/MM/YYYY or DD-MM-YYYY
+        m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+        if (m) {
+          const d = parseInt(m[1], 10);
+          const mo = parseInt(m[2], 10) - 1;
+          if (mo >= 0 && mo < 12) return `${String(d).padStart(2, '0')} ${MONTH_NAMES[mo]} ${m[3]}`;
+        }
+        return s;
+      }
+
+      function normalizeTime(raw) {
+        const s = (raw || '').trim();
+        if (!s || s === '-') return '-';
+        // Already contains น.
+        if (/^\d{1,2}:\d{2}\s*น\.?$/.test(s)) {
+          const parts = s.replace(/น\.?/g, '').trim().split(':');
+          return `${parts[0].padStart(2, '0')}:${parts[1]} น.`;
+        }
+        // 12-hour format e.g. 2:30 PM
+        let m = s.match(/^(\d{1,2})[:.](\d{2})\s*(AM|PM)$/i);
+        if (m) {
+          let hh = parseInt(m[1], 10);
+          const mm = m[2];
+          const ap = m[3].toUpperCase();
+          if (ap === 'PM' && hh < 12) hh += 12;
+          if (ap === 'AM' && hh === 12) hh = 0;
+          return `${String(hh).padStart(2, '0')}:${mm} น.`;
+        }
+        // 24-hour HH:MM or HH.MM
+        m = s.match(/^(\d{1,2})[:.](\d{2})$/);
+        if (m) {
+          return `${m[1].padStart(2, '0')}:${m[2]} น.`;
+        }
+        return s;
+      }
+
+      function cleanVal(v) {
+        const s = (v === null || v === undefined ? '' : String(v)).trim();
+        return s === '' ? '-' : s;
+      }
+
+      function getDisplayJobId(job) {
+        const code = job.code || `${job.category || state.category}${job.number || 1}`;
+        const bk = (job.bookingId || '').trim();
+        if (state.jobIdMode === 'code_only') return code;
+        if (state.jobIdMode === 'booking_only') return bk && bk !== '-' ? bk : code;
+        // default: code_and_booking
+        if (bk && bk !== '-' && bk !== code) return `${code} - ${bk}`;
+        return code;
+      }
+
+      function formatJobSheetText(job) {
+        const pickup = cleanVal(job.pickup);
+        const dropoff = cleanVal(job.dropoff);
+        const pickupAirport = typeof job.pickupIsAirport === 'boolean' ? job.pickupIsAirport : isAirportLocation(pickup);
+        const dropoffAirport = typeof job.dropoffIsAirport === 'boolean' ? job.dropoffIsAirport : isAirportLocation(dropoff);
+
+        const pickupMap = (!pickupAirport && pickup !== '-')
+          ? (job.pickupMapUrl && job.pickupMapUrl.trim() ? job.pickupMapUrl.trim() : buildGoogleMapsUrl(pickup))
+          : '';
+        const dropoffMap = (!dropoffAirport && dropoff !== '-')
+          ? (job.dropoffMapUrl && job.dropoffMapUrl.trim() ? job.dropoffMapUrl.trim() : buildGoogleMapsUrl(dropoff))
+          : '';
+
+        const lines = [
+          `เลขที่ใบงาน : ${getDisplayJobId(job)}`,
+          `วันที่ : ${cleanVal(normalizeDate(job.date))}`,
+          `เวลา : ${cleanVal(normalizeTime(job.time))}`,
+          `Flight บิน : ${cleanVal(job.flight)}`,
+          `ประเภทรถ : ${cleanVal(job.vehicleType)}`,
+          '',
+          `จุดรับ : ${pickup}`
+        ];
+
+        if (pickupMap) lines.push(pickupMap);
+
+        lines.push('');
+        lines.push(`จุดส่ง : ${dropoff}`);
+
+        if (dropoffMap) lines.push(dropoffMap);
+
+        lines.push('');
+        lines.push(`ชื่อลูกค้า : ${cleanVal(job.customerName)}`);
+        lines.push(`จำนวนลูกค้า : ${cleanVal(job.customerCount)}`);
+        lines.push(`กระเป๋า : ${cleanVal(job.luggage)}`);
+
+        return lines.join('\n');
+      }
+
+      function getNextNumberForCategory(cat) {
+        const c = (cat || 'F').toUpperCase().trim() || 'F';
+        const stored = parseInt(state.counters[c], 10);
+        if (!Number.isNaN(stored) && stored >= 1) return stored;
+        // Fallback: max existing number in that category + 1
+        const maxExisting = state.jobs
+          .filter(j => (j.category || '').toUpperCase() === c)
+          .reduce((m, j) => Math.max(m, parseInt(j.number, 10) || 0), 0);
+        return maxExisting + 1;
+      }
+
+      function persistState() {
+        safeSet(STORAGE_KEYS.JOBS, JSON.stringify(state.jobs));
+        safeSet(STORAGE_KEYS.COUNTERS, JSON.stringify(state.counters));
+        safeSet(STORAGE_KEYS.CATEGORY, state.category);
+        safeSet(STORAGE_KEYS.JOB_ID_MODE, state.jobIdMode);
+      }
+
+      // -------------------- UI Helpers --------------------
+      let toastTimer = null;
+      function showToast(message, type = 'success') {
+        const toast = document.getElementById('toast');
+        const text = document.getElementById('toastText');
+        const icon = document.getElementById('toastIcon');
+        text.textContent = message;
+        if (type === 'error') {
+          icon.setAttribute('data-lucide', 'alert-circle');
+          icon.className = 'w-4 h-4 text-rose-400';
+        } else if (type === 'info') {
+          icon.setAttribute('data-lucide', 'info');
+          icon.className = 'w-4 h-4 text-blue-400';
+        } else {
+          icon.setAttribute('data-lucide', 'check-circle-2');
+          icon.className = 'w-4 h-4 text-emerald-400';
+        }
+        toast.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons({ nodes: [toast] });
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+      }
+
+      async function copyText(text, successMsg = 'คัดลอกเรียบร้อย') {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            throw new Error('fallback');
+          }
+          showToast(successMsg);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try {
+            document.execCommand('copy');
+            showToast(successMsg);
+          } catch {
+            showToast('ไม่สามารถคัดลอกได้ กรุณาคัดลอกด้วยตนเอง', 'error');
+          }
+          document.body.removeChild(ta);
+        }
+      }
+
+      function openConfirm(title, message, onOk) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        state.confirmCallback = onOk;
+        document.getElementById('confirmModal').classList.remove('hidden');
+      }
+
+      function closeConfirm() {
+        document.getElementById('confirmModal').classList.add('hidden');
+        state.confirmCallback = null;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // -------------------- Rendering --------------------
+      function renderHeaderAndCounters() {
+        const nextNum = getNextNumberForCategory(state.category);
+        const inputCat = document.getElementById('inputCategory');
+        const inputStart = document.getElementById('inputStartNum');
+        if (document.activeElement !== inputCat) inputCat.value = state.category;
+        if (document.activeElement !== inputStart) inputStart.value = nextNum;
+
+        document.getElementById('headerNextBadge').textContent = `ถัดไป: ${state.category}${nextNum}`;
+        document.getElementById('selectJobIdMode').value = state.jobIdMode;
+
+        // Highlight active preset
+        document.querySelectorAll('.cat-preset').forEach(btn => {
+          const isMatch = btn.dataset.catPreset === state.category;
+          btn.className = isMatch
+            ? 'cat-preset px-2.5 py-1 rounded-lg text-xs font-semibold border border-blue-500 bg-blue-600 text-white transition'
+            : 'cat-preset px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 hover:text-blue-700 transition';
+        });
+
+        // API key indicator dot
+        const dot = document.getElementById('apiStatusDot');
+        const hint = document.getElementById('aiHintBanner');
+        if (state.apiKey && state.apiKey.trim().length > 10) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          hint.classList.add('hidden');
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          hint.classList.remove('hidden');
+        }
+      }
+
+      function renderMediaQueue() {
+        const count = state.mediaQueue.length;
+        document.getElementById('mediaCountBadge').textContent = `${count} ไฟล์`;
+        const container = document.getElementById('mediaQueueContainer');
+        const grid = document.getElementById('mediaQueueGrid');
+
+        if (count === 0) {
+          container.classList.add('hidden');
+          grid.innerHTML = '';
+          return;
+        }
+
+        container.classList.remove('hidden');
+        grid.innerHTML = state.mediaQueue.map(item => `
+          <div class="relative group rounded-lg overflow-hidden border border-slate-200 bg-slate-100 aspect-square">
+            <img src="${item.dataUrl}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover" />
+            ${item.source === 'video' ? '<span class="absolute bottom-1 left-1 px-1 py-0.5 rounded bg-indigo-600/90 text-white text-[9px] font-semibold">VDO</span>' : ''}
+            <button type="button" data-remove-media="${item.id}" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-900/75 hover:bg-red-600 text-white flex items-center justify-center transition opacity-90 sm:opacity-0 sm:group-hover:opacity-100" title="ลบภาพนี้">
+              <i data-lucide="x" class="w-3 h-3"></i>
+            </button>
+          </div>
+        `).join('');
+
+        if (window.lucide) lucide.createIcons({ nodes: [grid] });
+      }
+
+      function renderJobs() {
+        const listEl = document.getElementById('jobsList');
+        const emptyEl = document.getElementById('emptyState');
+        const q = state.searchQuery.trim().toLowerCase();
+
+        const filtered = state.jobs.filter(job => {
+          if (!q) return true;
+          const haystack = [
+            job.code, job.bookingId, job.date, job.time, job.flight,
+            job.vehicleType, job.pickup, job.dropoff, job.customerName
+          ].join(' ').toLowerCase();
+          return haystack.includes(q);
+        });
+
+        document.getElementById('jobCountBadge').textContent = `${filtered.length} ใบงาน`;
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+        listEl.innerHTML = filtered.map(job => {
+          const isEditing = state.editingIds.has(job.id);
+          const formattedText = formatJobSheetText(job);
+          const lineShareUrl = `https://line.me/R/share?text=${encodeURIComponent(formattedText)}`;
+          const pickupAirport = typeof job.pickupIsAirport === 'boolean' ? job.pickupIsAirport : isAirportLocation(job.pickup);
+          const dropoffAirport = typeof job.dropoffIsAirport === 'boolean' ? job.dropoffIsAirport : isAirportLocation(job.dropoff);
+
+          return `
+            <article class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition hover:border-slate-300" data-job-card="${job.id}">
+              <!-- Card Header -->
+              <div class="px-4 py-3 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold tracking-wide shrink-0">${escapeHtml(job.code || 'F1')}</span>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(cleanVal(job.customerName))}</span>
+                      ${(pickupAirport || dropoffAirport) ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-sky-100 text-sky-800 text-[10px] font-semibold">✈️ สนามบิน</span>' : ''}
+                    </div>
+                    <p class="text-[11px] text-slate-500 truncate">${escapeHtml(cleanVal(normalizeDate(job.date)))} • ${escapeHtml(cleanVal(normalizeTime(job.time)))} • ${escapeHtml(cleanVal(job.vehicleType))}</p>
+                  </div>
+                </div>
+
+                <!-- Card Quick Actions -->
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <button type="button" data-action="toggle-edit" data-id="${job.id}"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition ${isEditing ? 'bg-blue-50 border-blue-300 text-blue-700' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'}">
+                    <i data-lucide="${isEditing ? 'eye' : 'pencil'}" class="w-3.5 h-3.5"></i>
+                    ${isEditing ? 'ดูตัวอย่าง' : 'แก้ไข'}
+                  </button>
+                  <button type="button" data-action="copy" data-id="${job.id}"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    คัดลอก
+                  </button>
+                  <a href="${lineShareUrl}" target="_blank" rel="noopener noreferrer" data-action="line-share" data-id="${job.id}"
+                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold btn-line transition shadow-xs">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                    ส่งผ่าน LINE
+                  </a>
+                  <button type="button" data-action="delete" data-id="${job.id}" title="ลบใบงาน"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Card Body: Edit Form OR Code Block Preview -->
+              ${isEditing ? renderEditForm(job, pickupAirport, dropoffAirport) : `
+                <div class="p-4">
+                  <div class="relative rounded-xl bg-slate-900 text-slate-100 p-4 border border-slate-800">
+                    <div class="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                      <span class="text-[10px] font-mono text-slate-400 uppercase">text</span>
+                    </div>
+                    <pre class="font-mono-job text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap break-words pr-8 select-all">${escapeHtml(formattedText)}</pre>
+                  </div>
+                </div>
+              `}
+            </article>
+          `;
+        }).join('');
+
+        if (window.lucide) lucide.createIcons({ nodes: [listEl] });
+      }
+
+      function renderEditForm(job, pickupAirport, dropoffAirport) {
+        return `
+          <div class="p-4 bg-white grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs" data-edit-form="${job.id}">
+            <div>
+              <label class="block font-medium text-slate-600 mb-1">รหัสหมวด (เช่น F1)</label>
+              <input data-field="code" data-id="${job.id}" type="text" value="${escapeHtml(job.code)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block font-medium text-slate-600 mb-1">เลขที่ Booking จากภาพ</label>
+              <input data-field="bookingId" data-id="${job.id}" type="text" value="${escapeHtml(job.bookingId)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block font-medium text-slate-600 mb-1">วันที่ (เช่น 06 Dec 2026)</label>
+              <input data-field="date" data-id="${job.id}" type="text" value="${escapeHtml(job.date)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block font-medium text-slate-600 mb-1">เวลา (24 ชม. เช่น 14:30 น.)</label>
+              <input data-field="time" data-id="${job.id}" type="text" value="${escapeHtml(job.time)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block font-medium text-slate-600 mb-1">Flight บิน</label>
+              <input data-field="flight" data-id="${job.id}" type="text" value="${escapeHtml(job.flight)}" placeholder="-" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block font-medium text-slate-600 mb-1">ประเภทรถ</label>
+              <input data-field="vehicleType" data-id="${job.id}" type="text" value="${escapeHtml(job.vehicleType)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+
+            <div class="sm:col-span-2 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="font-semibold text-slate-700">จุดรับ</label>
+                <label class="inline-flex items-center gap-1.5 text-[11px] text-sky-800 cursor-pointer">
+                  <input data-field="pickupIsAirport" data-id="${job.id}" type="checkbox" ${pickupAirport ? 'checked' : ''} class="rounded text-blue-600" />
+                  เป็นสนามบิน (ไม่แนบลิงก์แผนที่)
+                </label>
+              </div>
+              <input data-field="pickup" data-id="${job.id}" type="text" value="${escapeHtml(job.pickup)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              ${!pickupAirport ? `
+                <input data-field="pickupMapUrl" data-id="${job.id}" type="url" value="${escapeHtml(job.pickupMapUrl || buildGoogleMapsUrl(job.pickup))}" placeholder="ลิงก์ Google Maps จุดรับ" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] text-blue-700 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              ` : ''}
+            </div>
+
+            <div class="sm:col-span-2 p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="font-semibold text-slate-700">จุดส่ง</label>
+                <label class="inline-flex items-center gap-1.5 text-[11px] text-sky-800 cursor-pointer">
+                  <input data-field="dropoffIsAirport" data-id="${job.id}" type="checkbox" ${dropoffAirport ? 'checked' : ''} class="rounded text-blue-600" />
+                  เป็นสนามบิน (ไม่แนบลิงก์แผนที่)
+                </label>
+              </div>
+              <input data-field="dropoff" data-id="${job.id}" type="text" value="${escapeHtml(job.dropoff)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              ${!dropoffAirport ? `
+                <input data-field="dropoffMapUrl" data-id="${job.id}" type="url" value="${escapeHtml(job.dropoffMapUrl || buildGoogleMapsUrl(job.dropoff))}" placeholder="ลิงก์ Google Maps จุดส่ง" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-[11px] text-blue-700 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+              ` : ''}
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-1">ชื่อลูกค้า</label>
+              <input data-field="customerName" data-id="${job.id}" type="text" value="${escapeHtml(job.customerName)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block font-medium text-slate-600 mb-1">จำนวนลูกค้า (ผู้ใหญ่ / เด็ก)</label>
+              <input data-field="customerCount" data-id="${job.id}" type="text" value="${escapeHtml(job.customerCount)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block font-medium text-slate-600 mb-1">กระเป๋า (จำนวนและขนาด)</label>
+              <input data-field="luggage" data-id="${job.id}" type="text" value="${escapeHtml(job.luggage)}" placeholder="-" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none" />
+            </div>
+            <div class="sm:col-span-2 flex justify-end pt-1">
+              <button type="button" data-action="save-edit" data-id="${job.id}" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition">
+                บันทึกและดูรูปแบบใบงาน
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      // -------------------- Media Handling (Images & Video) --------------------
+      function readFileAsDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error('อ่านไฟล์ไม่สำเร็จ'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function addImageFiles(fileList) {
+        const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+        if (files.length === 0) return;
+
+        for (const file of files) {
+          try {
+            const dataUrl = await readFileAsDataUrl(file);
+            state.mediaQueue.push({
+              id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              name: file.name || 'image.png',
+              dataUrl,
+              mimeType: file.type || 'image/jpeg',
+              source: 'image'
+            });
+          } catch {
+            showToast(`ไม่สามารถอ่านรูป ${file.name}`, 'error');
+          }
+        }
+        renderMediaQueue();
+        showToast(`เพิ่มรูปภาพแล้ว ${files.length} รูป`);
+      }
+
+      function loadVideoFile(file) {
+        if (!file || !file.type.startsWith('video/')) return;
+        if (state.videoObjectUrl) URL.revokeObjectURL(state.videoObjectUrl);
+        state.videoObjectUrl = URL.createObjectURL(file);
+        const video = document.getElementById('videoPlayer');
+        video.src = state.videoObjectUrl;
+        document.getElementById('videoFileName').textContent = file.name || 'video.mp4';
+        document.getElementById('videoPanel').classList.remove('hidden');
+        showToast('โหลดวิดีโอแล้ว กด "ดึงเฟรมอัตโนมัติ" หรือ "จับเฟรมนี้"');
+      }
+
+      function captureFrameFromVideo(video, label = 'frame') {
+        if (!video.videoWidth || !video.videoHeight) return false;
+        const canvas = document.getElementById('frameCanvas');
+        // Scale down large frames gently to keep API payloads crisp & fast
+        const maxW = 1280;
+        const scale = Math.min(1, maxW / video.videoWidth);
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        state.mediaQueue.push({
+          id: 'v_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name: `${label}_${video.currentTime.toFixed(1)}s.jpg`,
+          dataUrl,
+          mimeType: 'image/jpeg',
+          source: 'video'
+        });
+        return true;
+      }
+
+      async function autoExtractVideoFrames() {
+        const video = document.getElementById('videoPlayer');
+        if (!video.duration || Number.isNaN(video.duration)) {
+          showToast('กรุณารอให้วิดีโอโหลดเสร็จก่อน', 'info');
+          return;
+        }
+        const interval = parseFloat(document.getElementById('videoInterval').value) || 2;
+        const btn = document.getElementById('btnAutoExtractFrames');
+        btn.disabled = true;
+        const origText = btn.textContent;
+        btn.textContent = 'กำลังดึงเฟรม...';
+
+        const maxFrames = 12;
+        const timestamps = [];
+        for (let t = 0; t < video.duration && timestamps.length < maxFrames; t += interval) {
+          timestamps.push(t);
+        }
+
+        let captured = 0;
+        for (const t of timestamps) {
+          await new Promise(resolve => {
+            const onSeeked = () => {
+              video.removeEventListener('seeked', onSeeked);
+              if (captureFrameFromVideo(video, 'video_frame')) captured++;
+              resolve();
+            };
+            video.addEventListener('seeked', onSeeked);
+            video.currentTime = Math.min(t, Math.max(0, video.duration - 0.1));
+          });
+        }
+
+        btn.disabled = false;
+        btn.textContent = origText;
+        renderMediaQueue();
+        if (window.lucide) lucide.createIcons({ nodes: [btn] });
+        showToast(`ดึงเฟรมจากวิดีโอแล้ว ${captured} ภาพ`);
+      }
+
+      // -------------------- Gemini Vision API Extraction --------------------
+      async function extractJobsWithAI() {
+        if (state.mediaQueue.length === 0) {
+          showToast('กรุณาอัปโหลดรูปภาพหรือดึงเฟรมวิดีโอก่อน', 'info');
+          return;
+        }
+
+        if (!state.apiKey || state.apiKey.trim().length < 10) {
+          document.getElementById('settingsModal').classList.remove('hidden');
+          showToast('กรุณาใส่ Gemini API Key ก่อนใช้งานระบบอ่านภาพอัตโนมัติ', 'info');
+          return;
+        }
+
+        const btn = document.getElementById('btnExtractAI');
+        const progress = document.getElementById('extractProgress');
+        const progressText = document.getElementById('extractProgressText');
+        btn.disabled = true;
+        progress.classList.remove('hidden');
+        progressText.textContent = `กำลังวิเคราะห์ ${state.mediaQueue.length} ภาพด้วย ${state.model}...`;
+
+        const promptText = `คุณคือผู้ช่วยแอดมินฝ่ายจัดรถ (Dispatcher)
+จงอ่านข้อมูลการจองรถทั้งหมดจากรูปภาพที่แนบมานี้
+กฎเหล็ก:
+1. หากมีหลายรายการจอง หรือหลายเลขที่ใบงาน ให้แยกเป็นคนละ object ใน JSON array (1 เลขที่ใบงาน = 1 object) ห้ามนำมารวมกัน
+2. แปลงวันที่เป็นรูปแบบ เช่น "06 Dec 2026"
+3. แปลงเวลาเป็นแบบ 24 ชั่วโมง เช่น "14:30 น."
+4. หากหัวข้อใดไม่ปรากฏในภาพ ให้ใส่ "-"
+5. ตรวจสอบว่าจุดรับ/จุดส่งเป็นสนามบินหรือไม่ (เช่น สนามบินสุวรรณภูมิ, สนามบินดอนเมือง, สนามบินภูเก็ต ฯลฯ) และตั้งค่า pickupIsAirport / dropoffIsAirport เป็น true/false
+6. ตอบกลับเป็น JSON array เท่านั้น โดยใช้ schema นี้:
+[
+  {
+    "bookingId": "เลขที่การจอง หรือ -",
+    "date": "06 Dec 2026",
+    "time": "14:30 น.",
+    "flight": "เลขเที่ยวบิน หรือ -",
+    "vehicleType": "ประเภทรถ หรือ -",
+    "pickup": "ชื่อสถานที่รับ",
+    "pickupIsAirport": false,
+    "dropoff": "ชื่อสถานที่ส่ง",
+    "dropoffIsAirport": false,
+    "customerName": "ชื่อลูกค้า หรือ -",
+    "customerCount": "เช่น 2 ผู้ใหญ่ / 1 เด็ก หรือ -",
+    "luggage": "เช่น 3 ใบใหญ่ หรือ -"
+  }
+]`;
+
+        const parts = [{ text: promptText }];
+        for (const item of state.mediaQueue) {
+          const base64Data = item.dataUrl.split(',')[1];
+          parts.push({
+            inline_data: {
+              mime_type: item.mimeType || 'image/jpeg',
+              data: base64Data
+            }
+          });
+        }
+
+        try {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: {
+                temperature: 0.1,
+                responseMimeType: 'application/json'
+              }
+            })
+          });
+
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody?.error?.message || `HTTP ${res.status}`);
+          }
+
+          const data = await res.json();
+          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          const cleanedJson = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+          const parsed = JSON.parse(cleanedJson);
+          const records = Array.isArray(parsed) ? parsed : [parsed];
+
+          if (records.length === 0) {
+            throw new Error('ไม่พบข้อมูลการจองในภาพ');
+          }
+
+          let nextNum = getNextNumberForCategory(state.category);
+          const created = records.map(rec => {
+            const pickup = cleanVal(rec.pickup);
+            const dropoff = cleanVal(rec.dropoff);
+            const pAirport = typeof rec.pickupIsAirport === 'boolean' ? rec.pickupIsAirport : isAirportLocation(pickup);
+            const dAirport = typeof rec.dropoffIsAirport === 'boolean' ? rec.dropoffIsAirport : isAirportLocation(dropoff);
+            const num = nextNum++;
+            return {
+              id: uid(),
+              code: `${state.category}${num}`,
+              category: state.category,
+              number: num,
+              bookingId: cleanVal(rec.bookingId),
+              date: cleanVal(normalizeDate(rec.date)),
+              time: cleanVal(normalizeTime(rec.time)),
+              flight: cleanVal(rec.flight),
+              vehicleType: cleanVal(rec.vehicleType),
+              pickup,
+              pickupIsAirport: pAirport,
+              pickupMapUrl: pAirport ? '' : buildGoogleMapsUrl(pickup),
+              dropoff,
+              dropoffIsAirport: dAirport,
+              dropoffMapUrl: dAirport ? '' : buildGoogleMapsUrl(dropoff),
+              customerName: cleanVal(rec.customerName),
+              customerCount: cleanVal(rec.customerCount),
+              luggage: cleanVal(rec.luggage)
+            };
+          });
+
+          state.jobs.push(...created);
+          state.counters[state.category] = nextNum;
+          persistState();
+          renderHeaderAndCounters();
+          renderJobs();
+          showToast(`สร้างใบงานสำเร็จ ${created.length} ใบ (${created.map(c => c.code).join(', ')})`);
+        } catch (err) {
+          showToast(`ผิดพลาด: ${err.message}`, 'error');
+        } finally {
+          btn.disabled = false;
+          progress.classList.add('hidden');
+        }
+      }
+
+      // -------------------- Actions --------------------
+      function addManualJob() {
+        const nextNum = getNextNumberForCategory(state.category);
+        const newJob = {
+          id: uid(),
+          code: `${state.category}${nextNum}`,
+          category: state.category,
+          number: nextNum,
+          bookingId: '-',
+          date: '18 Dec 2026',
+          time: '12:00 น.',
+          flight: '-',
+          vehicleType: '-',
+          pickup: '-',
+          pickupIsAirport: false,
+          pickupMapUrl: '',
+          dropoff: '-',
+          dropoffIsAirport: false,
+          dropoffMapUrl: '',
+          customerName: '-',
+          customerCount: '-',
+          luggage: '-'
+        };
+        state.jobs.unshift(newJob);
+        state.editingIds.add(newJob.id);
+        state.counters[state.category] = nextNum + 1;
+        persistState();
+        renderHeaderAndCounters();
+        renderJobs();
+        showToast(`เพิ่มใบงานเปล่า ${newJob.code} แล้ว`);
+      }
+
+      function renumberCurrentCategory() {
+        const cat = state.category;
+        let num = parseInt(document.getElementById('inputStartNum').value, 10);
+        if (Number.isNaN(num) || num < 1) num = 1;
+
+        let count = 0;
+        state.jobs.forEach(j => {
+          j.category = cat;
+          j.number = num;
+          j.code = `${cat}${num}`;
+          num++;
+          count++;
+        });
+        state.counters[cat] = num;
+        persistState();
+        renderHeaderAndCounters();
+        renderJobs();
+        showToast(`เรียงเลขใหม่ทั้ง ${count} ใบในหมวด ${cat} เรียบร้อย`);
+      }
+
+      function exportTxtFile() {
+        if (state.jobs.length === 0) {
+          showToast('ไม่มีใบงานให้ส่งออก', 'info');
+          return;
+        }
+        const content = state.jobs.map(j => formatJobSheetText(j)).join('\n\n====================\n\n');
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `TT4U_jobs_${state.category}_${new Date().toISOString().slice(0, 10)}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('ส่งออกไฟล์ TXT แล้ว');
+      }
+
+      // -------------------- Event Bindings --------------------
+      function bindEvents() {
+        // Category input
+        document.getElementById('inputCategory').addEventListener('input', e => {
+          const val = (e.target.value || '').replace(/[^a-zA-Z0-9ก-๙_-]/g, '').toUpperCase();
+          state.category = val || 'F';
+          persistState();
+          renderHeaderAndCounters();
+        });
+
+        document.getElementById('inputStartNum').addEventListener('input', e => {
+          const n = parseInt(e.target.value, 10);
+          if (!Number.isNaN(n) && n >= 1) {
+            state.counters[state.category] = n;
+            persistState();
+            document.getElementById('headerNextBadge').textContent = `ถัดไป: ${state.category}${n}`;
+          }
+        });
+
+        document.querySelectorAll('.cat-preset').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.category = btn.dataset.catPreset;
+            persistState();
+            renderHeaderAndCounters();
+          });
+        });
+
+        document.getElementById('selectJobIdMode').addEventListener('change', e => {
+          state.jobIdMode = e.target.value;
+          persistState();
+          renderJobs();
+        });
+
+        document.getElementById('btnRenumberAll').addEventListener('click', renumberCurrentCategory);
+
+        // Upload buttons
+        document.getElementById('btnPickImages').addEventListener('click', e => {
+          e.stopPropagation();
+          document.getElementById('fileInputImages').click();
+        });
+        document.getElementById('btnPickVideo').addEventListener('click', e => {
+          e.stopPropagation();
+          document.getElementById('fileInputVideo').click();
+        });
+        document.getElementById('dropZone').addEventListener('click', () => {
+          document.getElementById('fileInputImages').click();
+        });
+
+        document.getElementById('fileInputImages').addEventListener('change', e => {
+          addImageFiles(e.target.files);
+          e.target.value = '';
+        });
+        document.getElementById('fileInputVideo').addEventListener('change', e => {
+          if (e.target.files && e.target.files[0]) loadVideoFile(e.target.files[0]);
+          e.target.value = '';
+        });
+
+        // Drag & drop
+        const dz = document.getElementById('dropZone');
+        ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => {
+          e.preventDefault();
+          dz.classList.add('drop-active');
+        }));
+        ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => {
+          e.preventDefault();
+          dz.classList.remove('drop-active');
+        }));
+        dz.addEventListener('drop', e => {
+          const files = Array.from(e.dataTransfer.files || []);
+          const imgs = files.filter(f => f.type.startsWith('image/'));
+          const vid = files.find(f => f.type.startsWith('video/'));
+          if (imgs.length > 0) addImageFiles(imgs);
+          if (vid) loadVideoFile(vid);
+        });
+
+        // Clipboard paste
+        window.addEventListener('paste', e => {
+          const items = Array.from(e.clipboardData?.items || []);
+          const imgs = items.filter(i => i.type.startsWith('image/')).map(i => i.getAsFile()).filter(Boolean);
+          if (imgs.length > 0) addImageFiles(imgs);
+        });
+
+        // Video controls
+        document.getElementById('btnCloseVideo').addEventListener('click', () => {
+          document.getElementById('videoPanel').classList.add('hidden');
+          const v = document.getElementById('videoPlayer');
+          v.pause();
+          v.removeAttribute('src');
+          v.load();
+          if (state.videoObjectUrl) {
+            URL.revokeObjectURL(state.videoObjectUrl);
+            state.videoObjectUrl = null;
+          }
+        });
+        document.getElementById('btnCaptureCurrentFrame').addEventListener('click', () => {
+          const v = document.getElementById('videoPlayer');
+          if (captureFrameFromVideo(v, 'frame')) {
+            renderMediaQueue();
+            showToast('จับภาพเฟรมปัจจุบันเข้าคิวแล้ว');
+          } else {
+            showToast('กรุณารอวิดีโอโหลดก่อนจับเฟรม', 'info');
+          }
+        });
+        document.getElementById('btnAutoExtractFrames').addEventListener('click', autoExtractVideoFrames);
+
+        // Media queue delegation
+        document.getElementById('mediaQueueGrid').addEventListener('click', e => {
+          const btn = e.target.closest('[data-remove-media]');
+          if (!btn) return;
+          const id = btn.dataset.removeMedia;
+          state.mediaQueue = state.mediaQueue.filter(m => m.id !== id);
+          renderMediaQueue();
+        });
+        document.getElementById('btnClearMedia').addEventListener('click', () => {
+          state.mediaQueue = [];
+          renderMediaQueue();
+        });
+
+        // Extract AI
+        document.getElementById('btnExtractAI').addEventListener('click', extractJobsWithAI);
+
+        // Header / Toolbar / Empty state actions
+        document.getElementById('btnAddManual').addEventListener('click', addManualJob);
+        document.getElementById('btnEmptyAdd').addEventListener('click', addManualJob);
+
+        const loadSamples = () => {
+          state.jobs = getSampleJobs();
+          state.counters['F'] = 3;
+          state.editingIds.clear();
+          persistState();
+          renderHeaderAndCounters();
+          renderJobs();
+          showToast('โหลดตัวอย่างใบงาน F1, F2 แล้ว');
+        };
+        document.getElementById('btnSample').addEventListener('click', loadSamples);
+        document.getElementById('btnEmptySample').addEventListener('click', loadSamples);
+
+        document.getElementById('inputSearch').addEventListener('input', e => {
+          state.searchQuery = e.target.value;
+          renderJobs();
+        });
+
+        document.getElementById('btnCopyAll').addEventListener('click', () => {
+          if (state.jobs.length === 0) {
+            showToast('ยังไม่มีใบงานให้คัดลอก', 'info');
+            return;
+          }
+          const allText = state.jobs.map(j => formatJobSheetText(j)).join('\n\n──────────\n\n');
+          copyText(allText, `คัดลอกครบทั้ง ${state.jobs.length} ใบงานแล้ว`);
+        });
+
+        document.getElementById('btnExportTxt').addEventListener('click', exportTxtFile);
+
+        document.getElementById('btnClearAllJobs').addEventListener('click', () => {
+          if (state.jobs.length === 0) return;
+          openConfirm('ล้างใบงานทั้งหมด', `ต้องการลบใบงานทั้งหมด ${state.jobs.length} รายการใช่หรือไม่?`, () => {
+            state.jobs = [];
+            state.editingIds.clear();
+            persistState();
+            renderHeaderAndCounters();
+            renderJobs();
+            showToast('ล้างใบงานทั้งหมดแล้ว');
+          });
+        });
+
+        // Job list delegation
+        const jobsList = document.getElementById('jobsList');
+        jobsList.addEventListener('click', e => {
+          const btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          const action = btn.dataset.action;
+          const id = btn.dataset.id;
+          const job = state.jobs.find(j => j.id === id);
+          if (!job) return;
+
+          if (action === 'copy') {
+            copyText(formatJobSheetText(job), `คัดลอกใบงาน ${job.code} แล้ว`);
+          } else if (action === 'toggle-edit') {
+            if (state.editingIds.has(id)) state.editingIds.delete(id);
+            else state.editingIds.add(id);
+            renderJobs();
+          } else if (action === 'save-edit') {
+            state.editingIds.delete(id);
+            persistState();
+            renderJobs();
+            showToast(`บันทึกใบงาน ${job.code} แล้ว`);
+          } else if (action === 'delete') {
+            state.jobs = state.jobs.filter(j => j.id !== id);
+            state.editingIds.delete(id);
+            persistState();
+            renderHeaderAndCounters();
+            renderJobs();
+            showToast(`ลบใบงาน ${job.code} แล้ว`);
+          } else if (action === 'line-share') {
+            showToast(`เปิดแชร์ใบงาน ${job.code} ผ่าน LINE`);
+          }
+        });
+
+        jobsList.addEventListener('input', e => {
+          const field = e.target.dataset.field;
+          const id = e.target.dataset.id;
+          if (!field || !id) return;
+          const job = state.jobs.find(j => j.id === id);
+          if (!job) return;
+
+          if (e.target.type === 'checkbox') {
+            job[field] = e.target.checked;
+            if (field === 'pickupIsAirport' && job.pickupIsAirport) job.pickupMapUrl = '';
+            if (field === 'dropoffIsAirport' && job.dropoffIsAirport) job.dropoffMapUrl = '';
+            persistState();
+            renderJobs();
+            return;
+          }
+
+          job[field] = e.target.value;
+          if (field === 'pickup' && !job.pickupIsAirport) {
+            job.pickupMapUrl = buildGoogleMapsUrl(job.pickup);
+          }
+          if (field === 'dropoff' && !job.dropoffIsAirport) {
+            job.dropoffMapUrl = buildGoogleMapsUrl(job.dropoff);
+          }
+          persistState();
+        });
+
+        // Settings modal
+        const openSettings = () => {
+          document.getElementById('inputApiKey').value = state.apiKey;
+          document.getElementById('selectModel').value = state.model;
+          document.getElementById('settingsModal').classList.remove('hidden');
+        };
+        const closeSettings = () => document.getElementById('settingsModal').classList.add('hidden');
+
+        document.getElementById('btnOpenSettings').addEventListener('click', openSettings);
+        document.getElementById('btnOpenSettingsInline').addEventListener('click', openSettings);
+        document.getElementById('btnCloseSettings').addEventListener('click', closeSettings);
+        document.getElementById('btnCancelSettings').addEventListener('click', closeSettings);
+
+        document.getElementById('btnSaveSettings').addEventListener('click', () => {
+          state.apiKey = document.getElementById('inputApiKey').value.trim();
+          state.model = document.getElementById('selectModel').value;
+          safeSet(STORAGE_KEYS.API_KEY, state.apiKey);
+          safeSet(STORAGE_KEYS.MODEL, state.model);
+          closeSettings();
+          renderHeaderAndCounters();
+          showToast('บันทึกการตั้งค่า AI แล้ว');
+        });
+
+        document.getElementById('btnClearApiKey').addEventListener('click', () => {
+          state.apiKey = '';
+          safeRemove(STORAGE_KEYS.API_KEY);
+          document.getElementById('inputApiKey').value = '';
+          renderHeaderAndCounters();
+          showToast('ลบ API Key แล้ว');
+        });
+
+        // Confirm modal
+        document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirm);
+        document.getElementById('btnConfirmOk').addEventListener('click', () => {
+          const cb = state.confirmCallback;
+          closeConfirm();
+          if (cb) cb();
+        });
+      }
+
+      // -------------------- Init --------------------
+      renderHeaderAndCounters();
+      renderMediaQueue();
+      renderJobs();
+      bindEvents();
+      if (window.lucide) lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
+```
